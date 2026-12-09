@@ -10,66 +10,161 @@
 <script
     src="https://code.jquery.com/jquery-3.6.0.min.js"
     integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4="
-    crossorigin="anonymous"/></script>
+    crossorigin="anonymous"></script>
 </head>
 <body>
 <form class="send-data-form">
-    <input type="text" id="msg" placeholder="Send Data">
-    <input type = "submit" value="Send">
+    <input type="text" id="msg" placeholder="Send Data" autocomplete="off">
+    <input type="submit" value="Send">
 </form>
 
-<div class="score"></div>
+<div class="score" id="score_id">0</div>
 
 <section class="game_area">
     <div class="player"></div>
     <div class="point"></div>
 </section>
 
+<table class="ranking-table">
+    <thead>
+        <tr>
+            <th>Top 10 players</th>
+            <th>Points</th>
+        </tr>
+    </thead>
+    <tbody id="ranking-body"></tbody>
+</table>
+
 <script>
-var timestamp = localStorage.getItem("timestamp");
+const STORAGE_EVENT_KEY = "two_tab_event";
+const RANKING_STORAGE_KEY = "two_tab_ranking";
+const tabId = "Player-" + Math.random().toString(36).substring(2, 6).toUpperCase();
 
-// verifica se houve alteração no localStorage
-function checkLocalStorage(){
-    newTimestamp = localStorage.getItem("timestamp");
-    if(newTimestamp != timestamp)
-    {
-        timestamp = newTimestamp;
-        return localStorage.getItem("data");
-    }
-    else
-    {
-        return null;
+let lastProcessedEventId = null;
+
+function broadcastEvent(type, payload) {
+    const eventData = {
+        id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        sender: tabId,
+        type,
+        payload,
+        timestamp: Date.now()
+    };
+    localStorage.setItem(STORAGE_EVENT_KEY, JSON.stringify(eventData));
+}
+
+function getRanking() {
+    try {
+        const raw = localStorage.getItem(RANKING_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
     }
 }
 
-// envia informações do input para localStorage
-function send(data) {
-    timestamp = Date.now();
-    localStorage.setItem("timestamp", timestamp);
-    localStorage.setItem("data", data);
+function saveRanking(list) {
+    localStorage.setItem(RANKING_STORAGE_KEY, JSON.stringify(list));
 }
 
-const input = document.querySelector('input');
-// quando houver o envio do formulário chama a função send()
-$("form").on("submit", function(event) {
+function upsertPlayerScore(playerName, playerPoints) {
+    const ranking = getRanking();
+    const existingIndex = ranking.findIndex((item) => item.name === playerName);
+
+    if (existingIndex >= 0) {
+        ranking[existingIndex].points = playerPoints;
+    } else {
+        ranking.push({ name: playerName, points: playerPoints });
+    }
+
+    const sortedTop10 = ranking
+        .sort((a, b) => b.points - a.points)
+        .slice(0, 10);
+
+    saveRanking(sortedTop10);
+    renderRanking(sortedTop10);
+}
+
+function renderRanking(list = getRanking()) {
+    const tbody = document.getElementById("ranking-body");
+    tbody.innerHTML = "";
+
+    const items = list.length > 0 ? list : [{ name: tabId, points: 0 }];
+
+    items.forEach((entry) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        tdName.textContent = entry.name;
+
+        const tdPoints = document.createElement("td");
+        tdPoints.className = "ranking_score";
+        tdPoints.textContent = entry.points;
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdPoints);
+        tbody.appendChild(tr);
+    });
+}
+
+function handleIncomingEvent(rawValue) {
+    if (!rawValue) return;
+
+    let eventData;
+    try {
+        eventData = JSON.parse(rawValue);
+    } catch {
+        return;
+    }
+
+    if (!eventData || !eventData.id || eventData.id === lastProcessedEventId) {
+        return;
+    }
+
+    lastProcessedEventId = eventData.id;
+
+    if (eventData.sender === tabId) {
+        return;
+    }
+
+    if (eventData.type === "msg" && eventData.payload) {
+        alert(`[${eventData.sender}]: ${eventData.payload}`);
+    } else if (eventData.type === "score") {
+        renderRanking();
+    }
+}
+
+const input = document.getElementById("msg");
+
+$("form").on("submit", function (event) {
     event.preventDefault();
-    send($("#msg").val());
-    $("#msg").val("");
+    const messageText = input.value.trim();
+    if (!messageText) return;
+
+    broadcastEvent("msg", messageText);
+    input.value = "";
 });
-// verifica a cada 500ms se houve alteração no localStorage
-var loop = setInterval(function () {
-    var msg = checkLocalStorage();
-    if(msg != null) {
-        alert(msg);
+
+window.addEventListener("storage", function (event) {
+    if (event.key === STORAGE_EVENT_KEY) {
+        handleIncomingEvent(event.newValue);
+    } else if (event.key === RANKING_STORAGE_KEY) {
+        renderRanking();
     }
+});
+
+setInterval(function () {
+    handleIncomingEvent(localStorage.getItem(STORAGE_EVENT_KEY));
+    renderRanking();
 }, 500);
 
-const player = document.querySelector('.player');
-const point = document.querySelector('.point');
-const score = document.querySelector('.score');
+const player = document.querySelector(".player");
+const point = document.querySelector(".point");
+const scoreEl = document.getElementById("score_id");
 
 let points = 0;
-score.textContent = points;
+scoreEl.textContent = points;
+upsertPlayerScore(tabId, points);
 
 const speed = 5;
 const max = 485;
@@ -77,8 +172,8 @@ const max = 485;
 function randomPointPos() {
     const px = Math.floor(Math.random() * max);
     const py = Math.floor(Math.random() * max);
-    point.style.left = px + 'px';
-    point.style.top = py + 'px';
+    point.style.left = px + "px";
+    point.style.top = py + "px";
 }
 
 function checkCollision() {
@@ -100,33 +195,35 @@ function movePlayer() {
     document.addEventListener("keydown", (event) => {
         if (document.activeElement === input) return;
 
-        switch (event.key) {
-            case 'a': x -= speed; break;
-            case 'd': x += speed; break;
-            case 'w': y -= speed; break;
-            case 's': y += speed; break;
+        switch (event.key.toLowerCase()) {
+            case "a": x -= speed; break;
+            case "d": x += speed; break;
+            case "w": y -= speed; break;
+            case "s": y += speed; break;
+            default: return;
         }
 
         x = Math.max(0, Math.min(max, x));
         y = Math.max(0, Math.min(max, y));
 
-        player.style.left = x + 'px';
-        player.style.top = y + 'px';
+        player.style.left = x + "px";
+        player.style.top = y + "px";
 
-        // checa a colisão a cada movimento
         if (checkCollision()) {
             randomPointPos();
             points += 1;
-            score.textContent = points
+            scoreEl.textContent = points;
+            upsertPlayerScore(tabId, points);
+            broadcastEvent("score", { name: tabId, points });
         }
     });
 }
-player.style.left = '0px';
-player.style.top = '0px';
+
+player.style.left = "0px";
+player.style.top = "0px";
 
 movePlayer();
 randomPointPos();
 </script>
-
 </body>
 </html>
