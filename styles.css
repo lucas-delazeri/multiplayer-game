@@ -1,0 +1,33 @@
+body {
+    background-color: #dbdbdb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.game_area {
+    background-color: white;
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 3px 3px 20px 5px #b1aeae;
+    width: 500px;
+    height: 500px;
+}
+
+.send-data-form {
+    position: relative;
+    bottom: 290px;
+}
+
+.player {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 15px;
+    height: 15px;
+    background: red;
+}
