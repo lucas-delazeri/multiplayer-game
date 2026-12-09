@@ -192,6 +192,8 @@ function movePlayer() {
     let x = 0;
     let y = 0;
 
+    var audio = new Audio('getting_point.mp3');
+
     document.addEventListener("keydown", (event) => {
         if (document.activeElement === input) return;
 
@@ -212,6 +214,7 @@ function movePlayer() {
         if (checkCollision()) {
             randomPointPos();
             points += 1;
+            audio.play();
             scoreEl.textContent = points;
             upsertPlayerScore(tabId, points);
             broadcastEvent("score", { name: tabId, points });
