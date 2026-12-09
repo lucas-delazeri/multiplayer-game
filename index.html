@@ -18,6 +18,8 @@
     <input type = "submit" value="Send">
 </form>
 
+<div class="score"></div>
+
 <section class="game_area">
     <div class="player"></div>
     <div class="point"></div>
@@ -61,6 +63,10 @@ var loop = setInterval(function () {
 
 const player = document.querySelector('.player');
 const point = document.querySelector('.point');
+const score = document.querySelector('.score');
+
+let points = 0;
+score.textContent = points;
 
 const speed = 5;
 const max = 485;
@@ -105,6 +111,8 @@ function movePlayer() {
         // checa a colisão a cada movimento
         if (checkCollision()) {
             randomPointPos();
+            points += 1;
+            score.textContent = points
         }
     });
 }
