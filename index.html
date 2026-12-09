@@ -48,11 +48,14 @@ function send(data) {
     localStorage.setItem("timestamp", timestamp);
     localStorage.setItem("data", data);
 }
+
+const input = document.querySelector('input');
 // quando houver o envio do formulário chama a função send()
 $("form").on("submit", function(event) {
     event.preventDefault();
     send($("#msg").val());
-}); 
+    $("#msg").val("");
+});
 // verifica a cada 500ms se houve alteração no localStorage
 var loop = setInterval(function () {
     var msg = checkLocalStorage();
@@ -95,6 +98,8 @@ function movePlayer() {
     let y = 0;
 
     document.addEventListener("keydown", (event) => {
+        if (document.activeElement === input) return;
+
         switch (event.key) {
             case 'a': x -= speed; break;
             case 'd': x += speed; break;
