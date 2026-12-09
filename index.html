@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="./assets/js.png">
+<title>Two tab communication</title>
+<script
+    src="https://code.jquery.com/jquery-3.6.0.min.js"
+    integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4="
+    crossorigin="anonymous"/></script>
+</head>
+<body>
+<form>
+    <input type="text" id="msg" placeholder="Send Data">
+    <input type = "submit" value="Send">
+</form>
+</body>
+<script>
+var timestamp = localStorage.getItem("timestamp");
+
+// verifica se houve alteração no localStorage
+function checkLocalStorage(){
+    newTimestamp = localStorage.getItem("timestamp");
+    if(newTimestamp != timestamp)
+    {
+        timestamp = newTimestamp;
+        return localStorage.getItem("data");
+    }
+    else
+    {
+        return null;
+    }
+}
+
+// envia informações do input para localStorage
+function send(data) {
+    timestamp = Date.now();
+    localStorage.setItem("timestamp", timestamp);
+    localStorage.setItem("data", data);
+}
+// quando houver o envio do formulário chama a função send()
+$("form").on("submit", function(event) {
+    console.log(event);
+    event.preventDefault();
+    send($("#msg").val());
+}); 
+// verifica a cada 500ms se houve alteração no localStorage
+var loop = setInterval(function () {
+    var msg = checkLocalStorage();
+    if(msg != null) {
+        alert(msg);
+    }
+}, 500);
+</script>
+</html>
