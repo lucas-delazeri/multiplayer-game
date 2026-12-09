@@ -20,9 +20,9 @@
 
 <section class="game_area">
     <div class="player"></div>
+    <div class="point"></div>
 </section>
 
-</body>
 <script>
 var timestamp = localStorage.getItem("timestamp");
 
@@ -48,7 +48,6 @@ function send(data) {
 }
 // quando houver o envio do formulário chama a função send()
 $("form").on("submit", function(event) {
-    console.log(event);
     event.preventDefault();
     send($("#msg").val());
 }); 
@@ -60,12 +59,34 @@ var loop = setInterval(function () {
     }
 }, 500);
 
+const player = document.querySelector('.player');
+const point = document.querySelector('.point');
+
+const speed = 5;
+const max = 485;
+
+function randomPointPos() {
+    const px = Math.floor(Math.random() * max);
+    const py = Math.floor(Math.random() * max);
+    point.style.left = px + 'px';
+    point.style.top = py + 'px';
+}
+
+function checkCollision() {
+    const a = player.getBoundingClientRect();
+    const b = point.getBoundingClientRect();
+
+    return !(
+        a.right < b.left ||
+        a.left > b.right ||
+        a.bottom < b.top ||
+        a.top > b.bottom
+    );
+}
+
 function movePlayer() {
-    const player = document.querySelector('.player');
     let x = 0;
     let y = 0;
-    const speed = 5;
-    const max = 485;
 
     document.addEventListener("keydown", (event) => {
         switch (event.key) {
@@ -74,13 +95,25 @@ function movePlayer() {
             case 'w': y -= speed; break;
             case 's': y += speed; break;
         }
+
         x = Math.max(0, Math.min(max, x));
         y = Math.max(0, Math.min(max, y));
+
         player.style.left = x + 'px';
         player.style.top = y + 'px';
+
+        // checa a colisão a cada movimento
+        if (checkCollision()) {
+            randomPointPos();
+        }
     });
 }
+player.style.left = '0px';
+player.style.top = '0px';
 
 movePlayer();
+randomPointPos();
 </script>
+
+</body>
 </html>

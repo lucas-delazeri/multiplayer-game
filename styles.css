@@ -31,3 +31,12 @@ body {
     height: 15px;
     background: red;
 }
+
+.point {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 15px;
+    height: 15px;
+    background: yellow;
+}
