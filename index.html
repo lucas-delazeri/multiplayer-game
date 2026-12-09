@@ -166,7 +166,7 @@ let points = 0;
 scoreEl.textContent = points;
 upsertPlayerScore(tabId, points);
 
-const speed = 5;
+const speed = 220;
 const max = 485;
 
 function randomPointPos() {
@@ -189,24 +189,46 @@ function checkCollision() {
 }
 
 function movePlayer() {
+    var audio = new Audio('getting_point.mp3');
+    const pressedKeys = new Set();
     let x = 0;
     let y = 0;
+    let lastFrameTime = 0;
 
-    var audio = new Audio('getting_point.mp3');
+    window.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (document.activeElement === input || !"wasd".includes(key)) return;
 
-    document.addEventListener("keydown", (event) => {
-        if (document.activeElement === input) return;
+        event.preventDefault();
+        pressedKeys.add(key);
+    });
 
-        switch (event.key.toLowerCase()) {
-            case "a": x -= speed; break;
-            case "d": x += speed; break;
-            case "w": y -= speed; break;
-            case "s": y += speed; break;
-            default: return;
+    window.addEventListener("keyup", (event) => {
+        pressedKeys.delete(event.key.toLowerCase());
+    });
+
+    window.addEventListener("blur", () => {
+        pressedKeys.clear();
+        lastFrameTime = 0;
+    });
+
+    function updatePosition(timestamp) {
+        requestAnimationFrame(updatePosition);
+        if (!lastFrameTime) {
+            lastFrameTime = timestamp;
+            return;
         }
 
-        x = Math.max(0, Math.min(max, x));
-        y = Math.max(0, Math.min(max, y));
+        const deltaTime = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = timestamp;
+
+        let dx = Number(pressedKeys.has("d")) - Number(pressedKeys.has("a"));
+        let dy = Number(pressedKeys.has("s")) - Number(pressedKeys.has("w"));
+        if (dx === 0 && dy === 0) return;
+
+        const distance = Math.hypot(dx, dy);
+        x = Math.max(0, Math.min(max, x + (dx / distance) * speed * deltaTime));
+        y = Math.max(0, Math.min(max, y + (dy / distance) * speed * deltaTime));
 
         player.style.left = x + "px";
         player.style.top = y + "px";
@@ -215,11 +237,14 @@ function movePlayer() {
             randomPointPos();
             points += 1;
             audio.play();
+            audio.volume = 1;
             scoreEl.textContent = points;
             upsertPlayerScore(tabId, points);
             broadcastEvent("score", { name: tabId, points });
         }
-    });
+    }
+
+    requestAnimationFrame(updatePosition);
 }
 
 player.style.left = "0px";
