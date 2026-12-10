@@ -13,10 +13,16 @@
     crossorigin="anonymous"></script>
 </head>
 <body>
-<form class="send-data-form">
-    <input type="text" id="msg" placeholder="Send Data" autocomplete="off">
-    <input type="submit" value="Send">
-</form>
+
+<div id="message-log" class="message-log" aria-live="polite">
+    <div id="chat-messages" class="chat-messages"></div>
+    <form class="send-data-form">
+        <input type="text" id="msg" placeholder="Send Data" autocomplete="off">
+        <button type="submit" class="send-button" aria-label="Enviar mensagem">
+            <img src="assets/send.png" alt="">
+        </button>
+    </form>
+</div>
 
 <div class="score" id="score_id">0</div>
 
@@ -42,6 +48,16 @@ const tabId = "Player-" + Math.random().toString(36).substring(2, 6).toUpperCase
 
 let lastProcessedEventId = null;
 
+function appendChatMessage(sender, payload, isOwnMessage = false) {
+    const messageLog = document.getElementById("chat-messages");
+    const message = document.createElement("div");
+
+    message.className = `chat-message${isOwnMessage ? " chat-message-own" : ""}`;
+    message.textContent = `${isOwnMessage ? "Você" : sender}: ${payload}`;
+    messageLog.appendChild(message);
+    messageLog.scrollTop = messageLog.scrollHeight;
+}
+
 function broadcastEvent(type, payload) {
     const eventData = {
         id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -50,6 +66,12 @@ function broadcastEvent(type, payload) {
         payload,
         timestamp: Date.now()
     };
+
+    if (type === "msg") {
+        lastProcessedEventId = eventData.id;
+        appendChatMessage(tabId, payload, true);
+    }
+
     localStorage.setItem(STORAGE_EVENT_KEY, JSON.stringify(eventData));
 }
 
@@ -123,12 +145,8 @@ function handleIncomingEvent(rawValue) {
 
     lastProcessedEventId = eventData.id;
 
-    if (eventData.sender === tabId) {
-        return;
-    }
-
     if (eventData.type === "msg" && eventData.payload) {
-        alert(`[${eventData.sender}]: ${eventData.payload}`);
+        appendChatMessage(eventData.sender, eventData.payload, eventData.sender === tabId);
     } else if (eventData.type === "score") {
         renderRanking();
     }
