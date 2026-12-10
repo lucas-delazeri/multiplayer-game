@@ -48,14 +48,35 @@ const tabId = "Player-" + Math.random().toString(36).substring(2, 6).toUpperCase
 
 let lastProcessedEventId = null;
 
-function appendChatMessage(sender, payload, isOwnMessage = false) {
-    const messageLog = document.getElementById("chat-messages");
+function appendChatMessage(sender, payload, isOwnMessage = false, messageId) {
+    const chatMessages = document.getElementById("chat-messages");
     const message = document.createElement("div");
+    const text = document.createElement("span");
+    const deleteButton = document.createElement("button");
 
     message.className = `chat-message${isOwnMessage ? " chat-message-own" : ""}`;
-    message.textContent = `${isOwnMessage ? "Você" : sender}: ${payload}`;
-    messageLog.appendChild(message);
-    messageLog.scrollTop = messageLog.scrollHeight;
+    message.dataset.messageId = messageId;
+    message.dataset.sender = sender;
+
+    text.className = "chat-message-text";
+    text.textContent = `${isOwnMessage ? "Você" : sender}: ${payload}`;
+
+    message.appendChild(text);
+
+    if (isOwnMessage) {
+        deleteButton.type = "button";
+        deleteButton.className = "delete-message";
+        deleteButton.setAttribute("aria-label", "Excluir mensagem");
+        deleteButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"></path></svg>';
+        deleteButton.addEventListener("click", function () {
+            message.remove();
+            broadcastEvent("delete", { messageId });
+        });
+        message.appendChild(deleteButton);
+    }
+
+    chatMessages.appendChild(message);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 function broadcastEvent(type, payload) {
@@ -67,9 +88,10 @@ function broadcastEvent(type, payload) {
         timestamp: Date.now()
     };
 
+    lastProcessedEventId = eventData.id;
+
     if (type === "msg") {
-        lastProcessedEventId = eventData.id;
-        appendChatMessage(tabId, payload, true);
+        appendChatMessage(tabId, payload, true, eventData.id);
     }
 
     localStorage.setItem(STORAGE_EVENT_KEY, JSON.stringify(eventData));
@@ -146,7 +168,15 @@ function handleIncomingEvent(rawValue) {
     lastProcessedEventId = eventData.id;
 
     if (eventData.type === "msg" && eventData.payload) {
-        appendChatMessage(eventData.sender, eventData.payload, eventData.sender === tabId);
+        appendChatMessage(eventData.sender, eventData.payload, eventData.sender === tabId, eventData.id);
+    } else if (eventData.type === "delete" && eventData.payload && eventData.payload.messageId) {
+        const message = Array.from(document.querySelectorAll(".chat-message"))
+                             .find((item) => item.dataset.messageId === eventData.payload.messageId);
+                             
+        if (message && message.dataset.sender === eventData.sender) {
+            message.textContent = "Mensagem apagada";
+            message.classList.add('deleted-message');
+        }
     } else if (eventData.type === "score") {
         renderRanking();
     }
